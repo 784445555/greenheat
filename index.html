@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GreenHeat Almaty</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: control-room console. Sticky header + tabs; live view is a 12-col grid of instrument panels. */
+:root{
+  --bg:#EEF2F4; --panel:#FFFFFF; --ink:#13212B; --muted:#5A6B77; --line:#D3DCE2; --soft:#E4EAEE;
+  --supply:#C7442C; --return:#2C6DB3; --accent:#0E7A76; --accent-soft:#D6EEEC;
+  --ok:#23834F; --warn:#B87C05; --crit:#C23A2E; --ok-soft:#DDF1E5; --warn-soft:#F8EBCB; --crit-soft:#F7DCD8;
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1317; --panel:#141D23; --ink:#E2E9ED; --muted:#8C9DA9; --line:#25323B; --soft:#1B262D;
+  --supply:#EF6B50; --return:#5D9CE5; --accent:#2EB2AA; --accent-soft:#123634;
+  --ok:#4CC387; --warn:#E3AA3A; --crit:#F0625A; --ok-soft:#13311F; --warn-soft:#3A2D10; --crit-soft:#3D1A17; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1317; --panel:#141D23; --ink:#E2E9ED; --muted:#8C9DA9; --line:#25323B; --soft:#1B262D;
+  --supply:#EF6B50; --return:#5D9CE5; --accent:#2EB2AA; --accent-soft:#123634;
+  --ok:#4CC387; --warn:#E3AA3A; --crit:#F0625A; --ok-soft:#13311F; --warn-soft:#3A2D10; --crit-soft:#3D1A17; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1440px;margin:0 auto}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-block:10px}
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+.brand h1{font-family:var(--f-display);font-stretch:80%;font-weight:800;font-size:24px;letter-spacing:.01em;margin:0;line-height:1}
+.brand h1 span{color:var(--supply)}
+.brand .sub{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.clock{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
+.clock b{color:var(--ink);font-weight:500}
+.ctrls{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button,select,input[type=range]{font:inherit}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:500;font-size:13px}
+.btn:hover{border-color:var(--muted)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{background:var(--crit);border-color:var(--crit);color:#fff}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+nav.tabs{display:flex;gap:2px;overflow-x:auto}
+.tab{border:0;background:none;color:var(--muted);padding:10px 14px;font-weight:600;font-size:13px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;letter-spacing:.02em}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--supply)}
+main{padding-block:16px 40px}
+.view{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+.panel h2{font-family:var(--f-display);font-stretch:85%;font-size:15px;font-weight:700;margin:0 0 10px;letter-spacing:.02em;text-transform:uppercase;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel h2 .hint{font-family:var(--f-body);text-transform:none;font-weight:400;font-size:12px;color:var(--muted);letter-spacing:0}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c5{grid-column:span 5}.c4{grid-column:span 4}.c6{grid-column:span 6}.c3{grid-column:span 3}
+@media (max-width:1100px){.c8,.c7,.c5,.c4,.c6,.c3{grid-column:span 12}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel);min-width:0}
+.kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.kpi .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:22px;font-weight:500;margin-top:2px;white-space:nowrap}
+.kpi .v small{font-size:12px;color:var(--muted);margin-left:3px}
+.kpi .s{font-size:11.5px;color:var(--muted);font-family:var(--f-mono)}
+.kpi.state{display:flex;flex-direction:column;justify-content:center}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-family:var(--f-display);font-stretch:85%}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.crit{background:var(--crit-soft);color:var(--crit)}
+.pill.ai{background:var(--accent-soft);color:var(--accent)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.net-wrap{overflow-x:auto}
+svg.net{width:100%;min-width:640px;height:auto;display:block}
+.net text{font-family:var(--f-body);fill:var(--ink)}
+.net .lbl{font-size:11px;fill:var(--muted);font-family:var(--f-mono)}
+.net .pipe-hit{stroke:transparent;stroke-width:22;cursor:pointer}
+.net .cbox{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.net .node{fill:var(--ink)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+canvas.chart{width:100%;height:130px;display:block}
+.chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--muted);margin:8px 0 2px;flex-wrap:wrap}
+.chart-head b{color:var(--ink);font-weight:600}
+.key{display:inline-flex;align-items:center;gap:5px;margin-left:10px}.key i{width:12px;height:3px;border-radius:2px;display:inline-block}
+.alert{border-radius:8px;padding:12px;border:1px solid var(--line);background:var(--soft)}
+.alert.on{background:var(--crit-soft);border-color:var(--crit)}
+.alert h3{margin:0 0 4px;font-size:15px;font-family:var(--f-display);font-stretch:85%;text-transform:uppercase;letter-spacing:.03em}
+.hyp{display:grid;grid-template-columns:minmax(0,1fr) 120px 44px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.hyp:first-of-type{border-top:0}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+.fact .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.fact .v{font-family:var(--f-mono);font-size:14px;font-variant-numeric:tabular-nums}
+.reco{border-left:3px solid var(--accent);padding:6px 10px;background:var(--panel);border-radius:0 6px 6px 0;font-size:13px}
+.form{display:grid;gap:10px}
+.form label{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.form select,.form input[type=range]{width:100%}
+select{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:6px 8px}
+input[type=range]{accent-color:var(--accent)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:12px;padding:5px 9px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 14px}
+.res{display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:6px;align-items:center;font-size:11.5px}
+.res span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.res .rb{height:10px;background:var(--soft);border-radius:2px;position:relative;overflow:hidden}
+.res .rb i{position:absolute;top:0;bottom:0;left:50%;background:var(--return)}
+.res .rb i.pos{background:var(--supply)}
+.res .rb::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--muted)}
+.log{font-family:var(--f-mono);font-size:12px;max-height:180px;overflow-y:auto;display:grid;gap:2px}
+.log div{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px}
+.log .t{color:var(--muted)}
+.log .crit{color:var(--crit)}.log .ok{color:var(--ok)}.log .ai{color:var(--accent)}.log .warn{color:var(--warn)}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+table.t th,table.t td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+table.t td{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+table.t td:first-child{font-family:var(--f-body)}
+.tbl{overflow-x:auto}
+.err{font-size:11px;padding:1px 5px;border-radius:4px;margin-left:4px}
+.err.g{background:var(--ok-soft);color:var(--ok)}.err.y{background:var(--warn-soft);color:var(--warn)}
+.prose{max-width:70ch}.prose p{margin:0 0 10px}
+.prose h3{font-family:var(--f-display);font-stretch:85%;font-size:15px;text-transform:uppercase;letter-spacing:.03em;margin:16px 0 6px}
+.prose ul{margin:0 0 10px;padding-left:18px}.prose li{margin:3px 0}
+.big{font-family:var(--f-mono);font-size:30px;font-variant-numeric:tabular-nums}
+.progress{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;background:var(--accent);width:0}
+.sdg{display:flex;gap:8px;flex-wrap:wrap}
+.sdg span{border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12.5px}
+.sdg b{font-family:var(--f-display);font-stretch:85%;font-size:16px;margin-right:6px;color:var(--accent)}
+.arch svg{width:100%;min-width:700px;height:auto}
+.arch text{font-family:var(--f-body);fill:var(--ink);font-size:12px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@keyframes pulse{0%{r:6;opacity:.9}100%{r:16;opacity:0}}
+.pulse{animation:pulse 1.2s ease-out infinite}
+@keyframes dash{to{stroke-dashoffset:-20}}
+.ai-ring{stroke:var(--accent);stroke-width:3;fill:none;stroke-dasharray:6 4;animation:dash 1s linear infinite}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><h1>Green<span>Heat</span> Almaty</h1><span class="sub">TK-2-C3-1 · 5 buildings · 9 pipes · 19 virtual sensors</span></div>
+    <div class="clock"><span>Sim time <b id="clk">29 Nov 14:00</b></span><span>Outdoor <b id="amb">−6.0 °C</b></span><span>Step <b>5 min</b></span></div>
+    <div class="ctrls">
+      <button class="btn" id="btnPlay" aria-pressed="true">Pause</button>
+      <label class="muted" for="speed" style="font-size:12px">Speed</label>
+      <select id="speed"><option value="1">1×</option><option value="3" selected>3×</option><option value="8">8×</option><option value="20">20×</option></select>
+      <button class="btn" id="btnReset">Reset</button>
+    </div>
+  </div>
+  <div class="wrap"><nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-v="live" aria-selected="true">Live twin</button>
+    <button class="tab" role="tab" data-v="validation" aria-selected="false">Validation vs Fluidit</button>
+    <button class="tab" role="tab" data-v="benchmark" aria-selected="false">AI benchmark</button>
+    <button class="tab" role="tab" data-v="how" aria-selected="false">How it works</button>
+  </nav></div>
+</header>
+
+<main class="wrap">
+<!-- LIVE -->
+<section class="view" id="v-live">
+  <div class="c12 kpis" id="kpis">
+    <div class="kpi state"><div class="l">System state</div><div style="margin-top:6px"><span class="pill ok" id="statePill">Normal</span></div><div class="s" id="stateSub">AI watching 19 sensors</div></div>
+    <div class="kpi"><div class="l">Plant heat output</div><div class="v" id="kQp">–</div><div class="s" id="kQps">–</div></div>
+    <div class="kpi"><div class="l">Plant supply flow</div><div class="v" id="kFs">–</div><div class="s" id="kFss">–</div></div>
+    <div class="kpi"><div class="l">Min. consumer Δp</div><div class="v" id="kDp">–</div><div class="s">limit 3.50 bar</div></div>
+    <div class="kpi"><div class="l">Network heat loss</div><div class="v" id="kLoss">–</div><div class="s" id="kLosss">–</div></div>
+    <div class="kpi"><div class="l">Water imbalance</div><div class="v" id="kLeak">–</div><div class="s">supply − return, mass-corrected</div></div>
+    <div class="kpi"><div class="l">Anomaly index</div><div class="v" id="kA">–</div><div class="s">alarm above 1.00</div></div>
+  </div>
+
+  <div class="panel c7">
+    <h2>Network section TK-2-C3-1 <span class="hint">Click a pipe to target it for a fault. Line width = flow.</span></h2>
+    <div class="net-wrap"><svg class="net" id="net" viewBox="0 0 960 390" role="img" aria-label="District heating network schematic"></svg></div>
+    <div class="legend"><span><i style="background:var(--supply)"></i>Supply ~95 °C</span><span><i style="background:var(--return)"></i>Return ~47 °C</span><span><i style="background:var(--accent)"></i>AI-located fault</span><span><i style="background:var(--warn)"></i>Injected fault (demo ground truth)</span>
+      <label style="margin-left:auto;display:flex;gap:6px;align-items:center"><input type="checkbox" id="showTruth" checked> Show injected fault</label></div>
+  </div>
+
+  <div class="panel c5">
+    <h2>AI supervisor <span class="hint">Isolation Forest + residual tests on twin-vs-sensor residuals</span></h2>
+    <div class="chart-head"><span><b>Anomaly index</b> (EWMA residuals)</span><span><span class="key"><i style="background:var(--accent)"></i>index</span><span class="key"><i style="background:var(--crit)"></i>alarm = 1.0</span></span></div>
+    <canvas class="chart" id="chA" height="130"></canvas>
+    <div id="alertBox" class="alert" style="margin-top:12px" aria-live="polite"></div>
+  </div>
+
+  <div class="panel c4">
+    <h2>Fault injection <span class="hint">Demo control. The AI does not see this.</span></h2>
+    <div class="presets" id="presets"></div>
+    <div class="form" style="margin-top:12px">
+      <label for="fType">Fault type
+        <select id="fType"><option value="leak">Leak</option><option value="block">Partial blockage (valve / sludge)</option><option value="insul">Insulation damage (wet channel)</option><option value="sensor">Sensor drift</option></select></label>
+      <label for="fLoc">Location <select id="fLoc"></select></label>
+      <label for="fSev">Severity: <span id="fSevTxt" class="mono" style="text-transform:none;color:var(--ink)"></span><input type="range" id="fSev" min="0" max="100" value="40"></label>
+      <div class="row"><button class="btn danger" id="btnInject">Inject fault</button><button class="btn" id="btnClear">Clear fault</button></div>
+    </div>
+  </div>
+
+  <div class="panel c4">
+    <h2>Residuals per sensor <span class="hint">measured − twin, in σ</span></h2>
+    <div class="res-grid" id="resGrid"></div>
+  </div>
+
+  <div class="panel c4">
+    <h2>Trends <span class="hint">last 12 h</span></h2>
+    <div class="chart-head"><span><b>Plant supply flow</b>, L/s</span><span><span class="key"><i style="background:var(--supply)"></i>sensor</span><span class="key"><i style="background:var(--muted)"></i>twin</span></span></div>
+    <canvas class="chart" id="chF" height="110" style="height:110px"></canvas>
+    <div class="chart-head"><span><b>Consumer Δp</b>, bar</span><span><span class="key"><i style="background:var(--return)"></i>min Δp</span><span class="key"><i style="background:var(--warn)"></i>3.5 limit</span></span></div>
+    <canvas class="chart" id="chP" height="110" style="height:110px"></canvas>
+  </div>
+
+  <div class="panel c12">
+    <h2>Event log</h2>
+    <div class="log" id="log"></div>
+  </div>
+</section>
+
+<!-- VALIDATION -->
+<section class="view" id="v-validation" hidden>
+  <div class="panel c12">
+    <h2>Twin vs. published Fluidit Heat results <span class="hint">Seitbekova et al., Appl. Sci. 2026, 16, 10206, Tables 5 and 8</span></h2>
+    <p class="muted" style="margin:0 0 10px;max-width:90ch">Same consumer loads (Table 6), same boundary conditions (Table 7: 95/47 °C, ground +10 °C, roughness 0.1 mm). One parameter, the insulation factor, is fitted to the baseline heat loss. Every other number below is predicted. Cells show GreenHeat, with the paper value and deviation under it.</p>
+    <div class="tbl"><table class="t" id="valTable"></table></div>
+  </div>
+  <div class="panel c4">
+    <h2>Speed</h2>
+    <div class="muted" style="font-size:12px">One full network calculation</div>
+    <div class="row" style="gap:24px;margin-top:8px">
+      <div><div class="big" id="spTwin">–</div><div class="muted">GreenHeat (this browser)</div></div>
+      <div><div class="big">23.5 s</div><div class="muted">Fluidit SIL cycle (Table 9)</div></div>
+    </div>
+    <p class="muted" style="font-size:12.5px">Fast enough to run the twin every 5 minutes for every sensor scan and to test dozens of fault hypotheses per alarm. Fluidit stays the high-fidelity reference model.</p>
+  </div>
+  <div class="panel c8">
+    <h2>What-if <span class="hint">operator scenario calculator, steady state</span></h2>
+    <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+      <label for="wDem">Demand: <span id="wDemT" class="mono"></span><input type="range" id="wDem" min="50" max="160" value="100"></label>
+      <label for="wTs">Supply temperature: <span id="wTsT" class="mono"></span><input type="range" id="wTs" min="70" max="115" value="95"></label>
+      <label for="wDp">Δp setpoint at critical consumer: <span id="wDpT" class="mono"></span><input type="range" id="wDp" min="20" max="60" value="40"></label>
+    </div>
+    <div class="facts" id="wOut" style="margin-top:14px"></div>
+  </div>
+</section>
+
+<!-- BENCHMARK -->
+<section class="view" id="v-benchmark" hidden>
+  <div class="panel c12">
+    <h2>Detection and diagnosis benchmark <span class="hint">Monte-Carlo fault episodes on the synthetic field plant</span></h2>
+    <p class="muted" style="margin:0 0 8px;max-width:95ch">Each episode runs 8 h at 5-min steps from a random time of day and outdoor temperature between −12 and 0 °C. A random fault starts after 90 min. The field plant uses deliberately different parameters from the twin (roughness 0.11 mm, insulation +5%) plus sensor noise. The detector was trained on 7 days of normal operation only, with no fault examples.</p>
+    <div class="row"><button class="btn primary" id="btnBench">Run benchmark</button><span class="muted" id="benchStatus">250 episodes, about 3 s</span></div>
+    <div class="progress"><i id="benchProg"></i></div>
+    <div class="kpis" id="benchKpis" style="margin-top:10px"></div>
+    <div class="tbl" style="margin-top:12px"><table class="t" id="benchTable"></table></div>
+    <p class="muted" style="font-size:12.5px;margin-top:10px;max-width:95ch">Reading the table: a blockage or insulation fault on a pipe that feeds one building changes only that building's sensor, so it looks the same as a drift of that one sensor. The supervisor then lists both hypotheses and asks for a portable-gauge check before sending a crew. Adding a flow or temperature sensor at branch junctions removes this ambiguity, and the twin can tell where that sensor is worth most.</p>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="view" id="v-how" hidden>
+  <div class="panel c12 arch">
+    <h2>Architecture <span class="hint">published SIL testbed + the AI layer added in this MVP</span></h2>
+    <div style="overflow-x:auto"><svg viewBox="0 0 1000 300" id="archSvg" role="img" aria-label="Architecture diagram"></svg></div>
+  </div>
+  <div class="panel c6 prose">
+    <h2>How the AI works</h2>
+    <ul>
+      <li><b>Physics twin.</b> Darcy–Weisbach hydraulics, exponential heat loss per pipe, pump control that holds Δp at the critical consumer. It runs every scan from boundary measurements: plant temperature and pressures, plus building heat-meter flows.</li>
+      <li><b>Residuals.</b> For 19 sensors, measured minus predicted, normalised by its spread during normal operation and smoothed with EWMA.</li>
+      <li><b>Detection.</b> An Isolation Forest trained on 7 days of normal residuals (unsupervised, no fault labels needed), combined with max-|z| and RMS tests. An alarm needs 3 consecutive scans over the limit.</li>
+      <li><b>Diagnosis.</b> 46 hypotheses (leak, blockage or insulation damage on each of 9 pipes, plus drift of each of 19 sensors). The twin estimates the size of each one and ranks them by how well they explain the residuals.</li>
+      <li><b>Consequences.</b> The twin re-runs with the diagnosed fault, now and at double severity. It reports Δp compliance, heat deficit, extra heat, and water loss, then gives the operator a recommendation.</li>
+    </ul>
+  </div>
+  <div class="panel c6 prose">
+    <h2>Scope and limits</h2>
+    <ul>
+      <li>Field data in this demo is synthetic. Loads, pressures and network data come from the published SCADA-derived values for TK-2-C3-1.</li>
+      <li>The twin is a reduced model: 9 pipes and 5 consumers, against 18 pipes and 8 connections in Fluidit.</li>
+      <li>The system is advisory only. It sends no setpoints to actuators.</li>
+      <li>Next step: read-only shadow mode on archived SCADA data from Almaty Heating Networks through the existing OPC UA interface.</li>
+    </ul>
+    <h3>Sustainable Development Goals</h3>
+    <div class="sdg"><span><b>7</b>Clean energy</span><span><b>6</b>Water loss</span><span><b>9</b>Infrastructure</span><span><b>11</b>Sustainable cities</span><span><b>13</b>Climate action</span></div>
+  </div>
+</section>
+</main>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</html>
