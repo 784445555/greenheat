@@ -139,6 +139,8 @@
     $('fLoc').value = String(i); updSev(); drawNet();
   }
 
+  // marker position along a pipe: pipes ending at a building box stop short of it
+  function markFrac(type, p) { const toCons = H.PIPES[p].to.startsWith('C'); return type === 'leak' ? (toCons ? 0.45 : 0.78) : (toCons ? 0.4 : 0.5); }
   function drawNet() {
     if (!last) return;
     const tw = last.r.twin, o = last.o, meas = o.meas;
@@ -170,10 +172,9 @@
         const [x, y] = s.ci !== undefined ? [NET.cons[s.ci].x, NET.cons[s.ci].y] : POS.PL;
         svgEl('circle', { cx: x + 60, cy: y - 30, r: 6, fill: 'var(--warn)' }, g);
       } else {
-        const [x, y] = NET.pipes[injected.loc].at(injected.type === 'leak' ? 0.78 : 0.5);
+        const [x, y] = NET.pipes[injected.loc].at(markFrac(injected.type, injected.loc));
         if (injected.type === 'leak') svgEl('circle', { cx: x, cy: y, r: 6, fill: 'none', stroke: 'var(--warn)', 'stroke-width': 2, class: 'pulse' }, g);
         svgEl('circle', { cx: x, cy: y, r: 5, fill: 'var(--warn)' }, g);
-        const t = svgEl('text', { x: x + 9, y: y + 16, class: 'lbl', style: 'fill:var(--warn)' }, g); t.textContent = 'injected';
       }
     }
     if (diag && M.alarm) {
@@ -184,9 +185,10 @@
         else svgEl('rect', { x: POS.PL[0] - 68, y: POS.PL[1] - 44, width: 136, height: 88, rx: 9, class: 'ai-ring' }, g);
       } else {
         const N = NET.pipes[c.loc];
-        const [x, y] = N.at(c.type === 'leak' ? 0.78 : 0.5);
+        const [x, y] = N.at(markFrac(c.type, c.loc));
         svgEl('circle', { cx: x, cy: y, r: 17, class: 'ai-ring' }, g);
-        const t = svgEl('text', { x: x - 20, y: y - 22, class: 'lbl', style: 'fill:var(--accent);font-weight:600', 'text-anchor': 'end' }, g);
+        const P_ = H.PIPES[c.loc], vert = POS[P_.from][0] === POS[P_.to][0];
+        const t = svgEl('text', vert ? { x: x - 24, y: y + 4, class: 'lbl', style: 'fill:var(--accent);font-weight:600', 'text-anchor': 'end' } : { x, y: y + 36, class: 'lbl', style: 'fill:var(--accent);font-weight:600', 'text-anchor': 'middle' }, g);
         t.textContent = 'AI: ' + H.FAULT_TYPES[c.type].label.toLowerCase();
       }
     }
