@@ -47,6 +47,30 @@
     render();
   }
 
+
+  // ---------- alarm sound (generated in the browser, no audio files) ----------
+  let soundOn = true, actx = null;
+  function audioCtx() {
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+    return actx;
+  }
+  function beep(kind) {
+    if (!soundOn) return;
+    const ac = audioCtx(); if (!ac) return;
+    const now = ac.currentTime + 0.02;
+    const seq = kind === 'alarm'
+      ? [[880, 0, 0.16], [660, 0.22, 0.16], [880, 0.44, 0.16], [660, 0.66, 0.24]]
+      : [[523, 0, 0.12], [784, 0.15, 0.22]];
+    seq.forEach(([f, t, d]) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = kind === 'alarm' ? 'square' : 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, now + t);
+      g.gain.exponentialRampToValueAtTime(kind === 'alarm' ? 0.16 : 0.22, now + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + t + d);
+      o.connect(g); g.connect(ac.destination); o.start(now + t); o.stop(now + t + d + 0.03);
+    });
+  }
+
   // ---------- simulation step ----------
   let last = null;
   function step(silent) {
@@ -58,6 +82,7 @@
     for (const k in hist) if (hist[k].length > MAXH) hist[k].shift();
     last = { o, r, dpMeas };
     if (r.raised) {
+      if (!silent) beep('alarm');
       alarmAt = o.hour; alarmSteps = 0; stepsSinceDiag = 99;
       const dt = injected ? Math.round((o.hour - injected.hour) * 60) : null;
       log('crit', `ALARM: anomaly index ${fmt(r.score, 2)} for 3 consecutive scans${dt !== null ? ` (${dt} min after injection)` : ''}.`);
@@ -72,6 +97,7 @@
         diag.win = win; diag.hour = o.hour;
         stepsSinceDiag = 0;
         const c = diag.cands[0];
+        if (!prev && !silent) beep('diag');
         if (!prev || prev.type !== c.type || prev.loc !== c.loc) log('ai', `Diagnosis: ${candTitle(c)} (${Math.round(c.p * 100)}%), window ${win * 5} min.`);
       }
     }
@@ -535,6 +561,8 @@
     $('btnPlay').addEventListener('click', () => { running = !running; $('btnPlay').textContent = running ? 'Pause' : 'Play'; $('btnPlay').setAttribute('aria-pressed', String(running)); });
     $('speed').addEventListener('change', () => { speed = +$('speed').value; });
     $('btnReset').addEventListener('click', reset);
+    $('btnSound').addEventListener('click', () => { soundOn = !soundOn; $('btnSound').textContent = soundOn ? '🔊 Sound' : '🔇 Muted'; $('btnSound').setAttribute('aria-pressed', String(soundOn)); if (soundOn) beep('diag'); });
+    document.addEventListener('pointerdown', audioCtx, { once: true });
     $('showTruth').addEventListener('change', drawNet);
     $('btnBench').addEventListener('click', runBench);
     ['wDem', 'wTs', 'wDp'].forEach(id => $(id).addEventListener('input', whatIf));
