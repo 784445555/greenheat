@@ -18,7 +18,7 @@
   // ---------- state ----------
   let det, P, M, hist, inHist, diag, alarmAt, injected, running = true, speed = 3, acc = 0, lastT = 0, stepsSinceDiag = 0, alarmSteps = 0;
   const MAXH = 144;
-  let selPipe = 8;
+  let selPipe = 3;
 
   function simClock(hour) {
     const base = new Date(Date.UTC(2026, 10, 29, 0, 0));
@@ -64,8 +64,9 @@
     }
     if (M.alarm) {
       alarmSteps++; stepsSinceDiag++;
-      const win = Math.min(12, alarmSteps + 2);
-      if ((alarmSteps <= 12 && stepsSinceDiag >= 3) || stepsSinceDiag >= 12) {
+      const win = 12;
+      // collect ~1 h of evidence before naming a location, then refresh hourly
+      if (alarmSteps >= 10 && (!diag || stepsSinceDiag >= 12)) {
         const prev = diag && diag.cands[0];
         diag = H.diagnose(det, M.zHist.slice(-win), inHist.slice(-win));
         diag.win = win; diag.hour = o.hour;
@@ -297,7 +298,7 @@
     }
     box.className = 'alert on';
     const since = injected ? Math.round((alarmAt - injected.hour) * 60) : null;
-    if (!diag) { box.innerHTML = `<h3 style="color:var(--crit)">Anomaly detected · ${simClock(alarmAt)}</h3><div class="muted">Testing 46 fault hypotheses…</div>`; return; }
+    if (!diag) { box.innerHTML = `<h3 style="color:var(--crit)">Anomaly detected · ${simClock(alarmAt)}</h3><div class="muted">Collecting evidence before naming a location: ${Math.min(50, alarmSteps * 5)} of 50 min. Then 46 fault hypotheses are tested.</div>`; return; }
     const c = diag.cands[0], top = diag.cands.slice(0, 3);
     let html = `<h3 style="color:var(--crit)">Anomaly detected · ${simClock(alarmAt)}</h3>`;
     html += `<div class="muted" style="font-size:12px;margin-bottom:6px">${since !== null ? `${since} min after the fault was injected (demo only). ` : ''}Physics explains ${fmt(Math.max(0, diag.explained) * 100, 0)}% of the residual signal · window ${diag.win * 5} min</div>`;
@@ -365,7 +366,7 @@
   }
   function setupPresets() {
     const list = [
-      { t: 'Leak near Aiteke Bi 194', type: 'leak', loc: 8, x: 0.62 },
+      { t: 'Leak near Isaev St 30', type: 'leak', loc: 3, x: 0.8 },
       { t: 'Stuck valve on P7', type: 'block', loc: 6, x: 0.6 },
       { t: 'Wet insulation on P2', type: 'insul', loc: 1, x: 0.6 },
       { t: 'Thermometer drift, Chokin 129', type: 'sensor', loc: 4 + 3 * 3, x: 0.4 }
